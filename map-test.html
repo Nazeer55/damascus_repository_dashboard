@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map Test - Damascus Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #161616;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        #test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .test-section {
+            background: #3D3A3B;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        #traffic-map {
+            width: 100%;
+            height: 600px;
+            background: #2a2a2a;
+            border: 2px solid #555;
+            cursor: move;
+        }
+
+        .road {
+            stroke-width: 6;
+            stroke-linecap: round;
+            cursor: pointer;
+            filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
+            transition: all 0.3s;
+        }
+
+        .road:hover {
+            stroke-width: 10;
+            filter: drop-shadow(0 0 8px currentColor) brightness(1.3);
+        }
+
+        .road.normal {
+            stroke: #054239;
+        }
+
+        .road.moderate {
+            stroke: #B9A179;
+        }
+
+        .road.heavy {
+            stroke: #6B1F2A;
+        }
+
+        .road.closed {
+            stroke: #666666;
+            stroke-dasharray: 10, 10;
+        }
+
+        .city-outline {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 2;
+        }
+
+        .road-label {
+            fill: rgba(255, 255, 255, 0.6);
+            font-size: 11px;
+            font-weight: 500;
+            pointer-events: none;
+        }
+
+        #console {
+            background: #000;
+            color: #0f0;
+            padding: 15px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="test-container">
+        <h1>🗺️ Damascus Traffic Map - Interactive Test</h1>
+
+        <div class="test-section">
+            <h2>Instructions:</h2>
+            <ul>
+                <li>✅ <strong>Hover over roads</strong> - they should get thicker and glow</li>
+                <li>✅ <strong>Click and drag</strong> - to pan the map</li>
+                <li>✅ <strong>Mouse wheel</strong> - to zoom in/out</li>
+                <li>✅ Check console below for any errors</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h2>Traffic Map:</h2>
+            <svg id="traffic-map" viewBox="0 0 1000 600"></svg>
+        </div>
+
+        <div class="test-section">
+            <h2>Console Log:</h2>
+            <div id="console"></div>
+        </div>
+    </div>
+
+    <script>
+        const consoleEl = document.getElementById('console');
+        function log(msg) {
+            const time = new Date().toLocaleTimeString();
+            consoleEl.innerHTML += `[${time}] ${msg}<br>`;
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+            console.log(msg);
+        }
+
+        log('Starting map test...');
+
+        const roads = [
+            { id: 1, name: 'Damascus-Aleppo Highway', status: 'moderate', x1: 50, y1: 100, x2: 950, y2: 100 },
+            { id: 2, name: 'Al-Thawra Street', status: 'heavy', x1: 200, y1: 50, x2: 200, y2: 550 },
+            { id: 3, name: 'Baghdad Street', status: 'normal', x1: 400, y1: 80, x2: 900, y2: 300 },
+            { id: 4, name: 'Mazzeh Highway', status: 'moderate', x1: 100, y1: 200, x2: 800, y2: 200 },
+            { id: 5, name: 'Port Said Street', status: 'normal', x1: 300, y1: 150, x2: 700, y2: 450 },
+            { id: 6, name: 'Ring Road', status: 'heavy', x1: 150, y1: 300, x2: 850, y2: 500 },
+            { id: 7, name: 'Airport Road', status: 'normal', x1: 500, y1: 250, x2: 950, y2: 400 },
+            { id: 8, name: 'Umayyad Square Loop', status: 'moderate', x1: 450, y1: 300, x2: 550, y2: 400 },
+            { id: 9, name: 'Al-Jalaa Avenue', status: 'closed', x1: 600, y1: 100, x2: 600, y2: 500 },
+            { id: 10, name: 'Kafr Souseh Road', status: 'normal', x1: 100, y1: 400, x2: 400, y2: 400 }
+        ];
+
+        function renderMap() {
+            const svg = document.getElementById('traffic-map');
+            svg.innerHTML = '';
+            log('Rendering map...');
+
+            // City outline
+            const outline = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            outline.setAttribute('class', 'city-outline');
+            outline.setAttribute('x', '50');
+            outline.setAttribute('y', '50');
+            outline.setAttribute('width', '900');
+            outline.setAttribute('height', '500');
+            outline.setAttribute('rx', '10');
+            svg.appendChild(outline);
+            log('City outline added');
+
+            // Roads
+            roads.forEach(road => {
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('class', `road ${road.status}`);
+                line.setAttribute('x1', road.x1);
+                line.setAttribute('y1', road.y1);
+                line.setAttribute('x2', road.x2);
+                line.setAttribute('y2', road.y2);
+
+                line.addEventListener('mouseenter', () => {
+                    log(`Hovering: ${road.name} (${road.status})`);
+                });
+
+                svg.appendChild(line);
+
+                // Label
+                const midX = (road.x1 + road.x2) / 2;
+                const midY = (road.y1 + road.y2) / 2;
+                const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                label.setAttribute('class', 'road-label');
+                label.setAttribute('x', midX);
+                label.setAttribute('y', midY - 10);
+                label.setAttribute('text-anchor', 'middle');
+                label.textContent = road.name.split(' ')[0];
+                svg.appendChild(label);
+            });
+
+            log(`${roads.length} roads rendered`);
+
+            // Zoom/Pan
+            let isPanning = false;
+            let startX, startY;
+            let currentScale = 1;
+            let translateX = 0;
+            let translateY = 0;
+
+            svg.addEventListener('mousedown', (e) => {
+                isPanning = true;
+                startX = e.clientX - translateX;
+                startY = e.clientY - translateY;
+                svg.style.cursor = 'grabbing';
+                log('Pan started');
+            });
+
+            svg.addEventListener('mousemove', (e) => {
+                if (!isPanning) return;
+                translateX = e.clientX - startX;
+                translateY = e.clientY - startY;
+                updateTransform();
+            });
+
+            svg.addEventListener('mouseup', () => {
+                isPanning = false;
+                svg.style.cursor = 'move';
+                log('Pan ended');
+            });
+
+            svg.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? 0.9 : 1.1;
+                currentScale = Math.max(0.5, Math.min(3, currentScale * delta));
+                updateTransform();
+                log(`Zoom: ${currentScale.toFixed(2)}x`);
+            });
+
+            function updateTransform() {
+                svg.style.transform = `translate(${translateX}px, ${translateY}px) scale(${currentScale})`;
+                svg.style.transformOrigin = 'center';
+            }
+
+            log('✅ Map ready! Try interacting with it.');
+        }
+
+        try {
+            renderMap();
+        } catch (error) {
+            log('❌ ERROR: ' + error.message);
+            console.error(error);
+        }
+    </script>
+</body>
+
+</html>
