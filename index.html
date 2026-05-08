@@ -4,7 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.basemaps.cartocdn.com; connect-src 'self' https://overpass-api.de http://localhost:3000 ws://localhost:3000;">
     <title>Damascus Traffic Monitoring Dashboard</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚦</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -23,6 +25,16 @@
                 Traffic Monitoring Dashboard</h1>
         </div>
         <div class="header-right">
+            <!-- API connection status — updated by main.js -->
+            <div id="api-status" style="
+                display:flex;align-items:center;gap:6px;
+                padding:5px 12px;border-radius:50px;font-size:12px;font-weight:600;
+                background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);
+                color:#9CA3AF;transition:all .4s;">
+                <span id="api-dot"
+                    style="width:8px;height:8px;border-radius:50%;background:#9CA3AF;flex-shrink:0"></span>
+                <span id="api-label">Connecting…</span>
+            </div>
             <button class="language-toggle" id="language-toggle">
                 <span class="lang-en">العربية</span>
                 <span class="lang-ar" style="display: none;">English</span>
@@ -89,19 +101,21 @@
             <h2 class="section-title" data-en="Reports & Analytics" data-ar="التقارير والتحليلات">Reports & Analytics
             </h2>
             <div class="export-buttons">
-                <button class="export-btn" id="export-pdf">
+                <button class="export-btn" disabled title="Coming soon — requires backend integration">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                         <path d="M8 11L4 7h2.5V3h3v4H12L8 11z" fill="currentColor" />
                         <path d="M13 13H3v1h10v-1z" fill="currentColor" />
                     </svg>
                     <span data-en="Export PDF" data-ar="تصدير PDF">Export PDF</span>
+                    <span style="font-size:10px;opacity:0.55;margin-left:4px;">(soon)</span>
                 </button>
-                <button class="export-btn" id="export-excel">
+                <button class="export-btn" disabled title="Coming soon — requires backend integration">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                         <path d="M8 11L4 7h2.5V3h3v4H12L8 11z" fill="currentColor" />
                         <path d="M13 13H3v1h10v-1z" fill="currentColor" />
                     </svg>
                     <span data-en="Export Excel" data-ar="تصدير Excel">Export Excel</span>
+                    <span style="font-size:10px;opacity:0.55;margin-left:4px;">(soon)</span>
                 </button>
             </div>
         </div>
@@ -123,21 +137,51 @@
                 <div class="report-value" id="peak-hour">--</div>
             </div>
         </div>
-        <div class="data-table-container">
+        <!-- Live incident reports submitted from the Flutter mobile app -->
+        <div class="data-table-container" style="margin-top:24px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 data-en="Live Reports from Mobile App" data-ar="التقارير المباشرة من التطبيق" style="margin:0;">Live
+                    Reports from Mobile App</h3>
+                <span id="reports-badge" style="
+                    font-size:11px;font-weight:600;padding:3px 10px;border-radius:50px;
+                    background:rgba(185,167,121,0.12);border:1px solid rgba(185,167,121,0.3);
+                    color:#B9A779;">0 reports</span>
+            </div>
+            <table class="data-table" id="reports-table">
+                <thead>
+                    <tr>
+                        <th data-en="Time"        data-ar="الوقت"   >Time</th>
+                        <th data-en="Type"        data-ar="النوع"   >Type</th>
+                        <th data-en="Location"    data-ar="الموقع"  >Location</th>
+                        <th data-en="Description" data-ar="الوصف"   >Description</th>
+                        <th data-en="Status"      data-ar="الحالة"  >Status</th>
+                        <th data-en="Reporter"    data-ar="المُبلِّغ">Reporter</th>
+                    </tr>
+                </thead>
+                <tbody id="reports-table-body">
+                    <tr>
+                        <td colspan="6" style="text-align:center;color:#6B7280;padding:20px;">
+                            No reports yet — submit one from the Flutter app
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Weekly Traffic Comparison (static / mock) -->
+        <div class="data-table-container" style="margin-top:24px;">
             <h3 data-en="Weekly Traffic Comparison" data-ar="مقارنة المرور الأسبوعية">Weekly Traffic Comparison</h3>
             <table class="data-table" id="weekly-table">
                 <thead>
                     <tr>
-                        <th>Day</th>
-                        <th>Avg Vehicles</th>
-                        <th>Congestion Level</th>
-                        <th>Accidents</th>
-                        <th>Avg Speed (km/h)</th>
+                        <th data-en="Day"              data-ar="اليوم"                >Day</th>
+                        <th data-en="Avg Vehicles"     data-ar="متوسط المركبات"       >Avg Vehicles</th>
+                        <th data-en="Congestion Level" data-ar="مستوى الازدحام"       >Congestion Level</th>
+                        <th data-en="Accidents"        data-ar="الحوادث"              >Accidents</th>
+                        <th data-en="Avg Speed (km/h)" data-ar="متوسط السرعة (كم/س)">Avg Speed (km/h)</th>
                     </tr>
                 </thead>
-                <tbody id="weekly-table-body">
-                    <!-- Table rows will be generated by JavaScript -->
-                </tbody>
+                <tbody id="weekly-table-body"></tbody>
             </table>
         </div>
     </section>

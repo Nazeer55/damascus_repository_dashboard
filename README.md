@@ -31,8 +31,8 @@ A government traffic monitoring system designed to visualize and analyze real-ti
 
 3. **Analytics Charts**
    - Line Chart: Traffic density by hour
-   - Bar Chart: Most congested roads
    - Pie Chart: Traffic status distribution
+   - Geographic heatmap: District congestion
    - Heatmap: Area pressure intensity
 
 4. **2D Traffic Map**
@@ -55,9 +55,9 @@ A government traffic monitoring system designed to visualize and analyze real-ti
 
 ### Color Palette
 
-**Charcoal (Primary Background)**
-- Main Background: `#161616`
-- Card Background: `#3D3A3B`
+**Forest (Primary Background)**
+- Main Background: `#002623`
+- Card Background: `#054239`
 - Primary Text: `#FFFFFF`
 
 **Deep Umber (Critical / Heavy Traffic)**
@@ -154,10 +154,11 @@ The dashboard is designed to work with mock data but can easily integrate with r
 3. **Modify the refresh interval** as needed
 
 ### API Endpoints Expected:
-- `GET /api/traffic/stats` - Traffic statistics
-- `GET /api/traffic/roads` - Road network data
-- `GET /api/traffic/alerts` - Real-time alerts
-- `GET /api/traffic/reports` - Analytics reports
+- `GET /api/stats` - Traffic statistics
+- `GET /api/road-statuses` - Road network data with GeoJSON geometry
+- `GET /api/alerts` - Real-time alerts
+- `GET /api/reports/recent` - Recent incident reports from the mobile app
+- `GET /api/alerts/stream` - SSE stream for real-time alert push
 
 ## 🎯 Design Philosophy
 
@@ -188,17 +189,19 @@ if (refreshCountdown <= 0) {
 ```
 
 ### Adding New Roads
-Add road data in `js/data.js`:
+Roads are Leaflet polylines defined by arrays of `[lat, lng]` pairs. Add entries to the `FALLBACK_ROADS` array in `js/main.js`:
 ```javascript
-roads: [
+FALLBACK_ROADS = [
     {
-        id: 11,
         name: 'Your Road Name',
-        status: 'normal', // normal, moderate, heavy, closed
+        highway: 'primary',         // motorway | trunk | primary | secondary | tertiary
+        status: 'normal',           // normal | moderate | heavy | closed
         speed: 60,
-        congestion: 30,
-        x1: 100, y1: 100, // Start coordinates
-        x2: 500, y2: 300  // End coordinates
+        coords: [                   // WGS-84 [lat, lng] pairs
+            [33.510, 36.290],
+            [33.515, 36.305],
+            [33.520, 36.320]
+        ]
     }
 ]
 ```
@@ -207,7 +210,7 @@ roads: [
 All colors are defined as CSS variables in `styles/main.css`:
 ```css
 :root {
-    --color-bg-main: #161616;
+    --color-bg-main: #002623;
     --color-critical: #6B1F2A;
     /* ... etc */
 }

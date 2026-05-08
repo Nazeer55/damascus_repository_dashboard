@@ -2,6 +2,12 @@
    DAMASCUS TRAFFIC DASHBOARD - DESIGN SYSTEM
    ============================================ */
 
+/* New report row flash */
+@keyframes rowFlash {
+    0%   { background: rgba(185,167,121,0.25); }
+    100% { background: transparent; }
+}
+
 /* ---- Color Palette ---- */
 :root {
     /* Forest (Primary Background) */
@@ -467,9 +473,15 @@ h4 {
     transition: all var(--transition-fast);
 }
 
-.export-btn:hover {
+.export-btn:hover:not(:disabled) {
     background: var(--color-moderate-light);
     transform: translateY(-1px);
+}
+
+.export-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 .reports-grid {
